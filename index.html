@@ -25,7 +25,6 @@ textarea{resize:vertical}#body{min-height:300px;line-height:1.7}
 .hint{margin:6px 0 0;font-size:14px;color:var(--soft)}
 button{font:inherit;font-weight:700;min-height:44px;border-radius:6px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);padding:8px 16px;cursor:pointer}
 button.go{background:var(--navy);color:#fff}button:disabled{opacity:.45;cursor:not-allowed}
-.check{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px;margin:10px 0 0}.check input{width:20px;height:20px;accent-color:var(--navy)}
 details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--navy);font-weight:700;text-decoration:underline;text-underline-offset:4px}
 details ul{margin:0;padding-left:20px;color:var(--soft)}
 section{background:var(--navy);color:#fff}
@@ -55,7 +54,6 @@ section .hint{color:#ccd1ea}
 <div class="two"><div><label for="org">소속</label><input type="text" id="org" maxlength="40" autocomplete="off"></div>
 <div><label for="name">이름</label><input type="text" id="name" maxlength="20" autocomplete="off"></div></div>
 <p class="hint">이름을 밝히고 싶지 않다면 비워 두세요.</p>
-<label class="check"><input type="checkbox" id="seal" checked>이름 도장 찍기 (한글 이름 2~4자)</label>
 <p class="hint">쓴 글은 서버로 보내지 않습니다. 이 기기의 브라우저에만 임시로 저장됩니다.</p>
 <p><button type="button" id="clear">모두 지우기</button></p>
 </form>
@@ -154,14 +152,6 @@ function layout(d){
 }
 function text(s,x,y,sw){c.fillText(s,x,y);if(sw){c.lineWidth=sw;c.strokeText(s,x,y)}}
 const hangul=/^[가-힣]{2,4}$/;
-function sealAt(name,x,y){
-  const S=196,ch=[...name];if(ch.length===3)ch.push("인");
-  c.save();c.translate(x+S/2,y+S/2);c.rotate(-.025);c.strokeStyle=c.fillStyle="#b3262b";c.globalAlpha=.88;
-  c.lineWidth=8;c.textAlign="center";c.textBaseline="middle";
-  if(ch.length===2){c.strokeRect(-52,-S/2,104,S);font(84);ch.forEach((t,i)=>text(t,0,i?46:-46,3))}
-  else{c.strokeRect(-S/2,-S/2,S,S);font(84);ch.forEach((t,i)=>text(t,i<2?46:-46,i%2?46:-46,3))}
-  c.restore();
-}
 function draw(L,n,d,em,sample){
   const page=L.pages[n];
   c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.lineJoin="round";
@@ -182,17 +172,16 @@ function draw(L,n,d,em,sample){
   if(n===L.pages.length-1){
     c.textAlign="center";const both=d.org&&d.name;
     if(d.org){font(50);const w=c.measureText(d.org).width;c.save();c.translate(PW/2,both?1752:1820);const k=Math.min(1,880/w);c.scale(k,k);text(d.org,0,0,.8);c.restore()}
-    if(d.name){font(66);text("- "+(hangul.test(d.name)?[...d.name].join(" "):d.name)+" -",PW/2,both?1838:1820,2);
-      if(d.seal&&hangul.test(d.name))sealAt(d.name,1275,1688)}
+    if(d.name){font(66);text("- "+(hangul.test(d.name)?[...d.name].join(" "):d.name)+" -",PW/2,both?1838:1820,2)}
   }
   if(sample){c.save();c.translate(PW/2,1000);c.rotate(-.5);c.globalAlpha=.2;c.fillStyle="#b3262b";c.textAlign="center";font(460);c.fillText("예시",0,0);c.restore()}
 }
-const read=()=>{const d={seal:$("seal").checked};for(const i of IDS)d[i]=$(i).value.normalize("NFC").replace(/\r/g,"").trim();return d};
+const read=()=>{const d={};for(const i of IDS)d[i]=$(i).value.normalize("NFC").replace(/\r/g,"").trim();return d};
 const store=(f)=>{try{return f(localStorage)}catch{return null}};
 let files=[],urls=[],run=0,timer,em,ready=false,fontOk=true;
 async function render(){
   if(!ready)return;
-  const id=++run,d=read(),sample=!d.body,s=sample?{...EX,seal:d.seal,...Object.fromEntries(IDS.filter(i=>d[i]).map(i=>[i,d[i]]))}:d;
+  const id=++run,d=read(),sample=!d.body,s=sample?{...EX,...Object.fromEntries(IDS.filter(i=>d[i]).map(i=>[i,d[i]]))}:d;
   const L=layout(s),out=[];
   for(let n=0;n<L.pages.length;n++){
     draw(L,n,s,em,sample);
@@ -210,7 +199,7 @@ async function render(){
 }
 function changed(){
   run++;$("save").disabled=true; // 이전 글의 이미지가 저장되지 않게 한다
-  store(s=>s.setItem(KEY,JSON.stringify({...Object.fromEntries(IDS.map(i=>[i,$(i).value])),seal:$("seal").checked})));
+  store(s=>s.setItem(KEY,JSON.stringify(Object.fromEntries(IDS.map(i=>[i,$(i).value])))));
   clearTimeout(timer);timer=setTimeout(render,350);
 }
 $("f").addEventListener("input",changed);$("f").addEventListener("submit",e=>e.preventDefault());
@@ -243,7 +232,7 @@ $("copy").onclick=async()=>{
   catch{$("stat").textContent="복사하지 못했습니다. 본문을 직접 선택해 복사해 주세요."}
 };
 const old=store(s=>JSON.parse(s.getItem(KEY)));
-if(old){for(const i of IDS)$(i).value=old[i]||"";$("seal").checked=old.seal!==false}
+if(old)for(const i of IDS)$(i).value=old[i]||"";
 (async()=>{
   em=new Image();em.src=EMBLEM;
   const f=document.fonts.load("40px ChosunGs","한동").then(r=>r.length>0,()=>false);
