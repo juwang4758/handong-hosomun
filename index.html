@@ -118,37 +118,32 @@ function wrapTitle(t){
 function layout(d){
   font(68);const title=wrapTitle(d.title),th=title.length?title.length*92+80:0;
   const reserve=d.org||d.name?SIGN:0;
-  // 짧은 글은 크게, 긴 글은 39px로 여러 장에 나눈다.
-  for(const size of [52,48,44,39]){
-    font(size);
-    const lh=Math.round(size*1.52),gap=46,items=[];
-    d.body.replace(/\n\s*\n/g,"\n\n").split("\n\n").forEach((p,k)=>{
-      // 문단 안 줄바꿈을 넘는 굵게 표시도 이어지도록 한다.
-      let open=false,first=true;
-      for(const row of p.split("\n")){
-        const src=(open?"**":"")+row;if((row.split("**").length-1)%2)open=!open;
-        for(const l of wrap(src)){items.push({l,k,gap:first&&k?gap:0});first=false}
-      }
-    });
-    const pages=[[]];let y=TOP+th;
-    for(const it of items){
-      // 6줄 이하 문단은 쪼개지 않고 통째로 다음 장에 둔다
-      const len=items.filter(i=>i.k===it.k).length,head=it.gap&&len<=6?len:1;
-      if(y+it.gap+lh*head>END){pages.push([]);y=TOP}
-      if(pages.at(-1).length)y+=it.gap;
-      pages.at(-1).push({...it,y});y+=lh;
+  const size=39;font(size);
+  const lh=Math.round(size*1.52),gap=46,items=[];
+  d.body.replace(/\n\s*\n/g,"\n\n").split("\n\n").forEach((p,k)=>{
+    // 문단 안 줄바꿈을 넘는 굵게 표시도 이어지도록 한다.
+    let open=false,first=true;
+    for(const row of p.split("\n")){
+      const src=(open?"**":"")+row;if((row.split("**").length-1)%2)open=!open;
+      for(const l of wrap(src)){items.push({l,k,gap:first&&k?gap:0});first=false}
     }
-    const over=pages.length>1||y+30>END-reserve;
-    if(over&&size!==39)continue;
-    if(reserve&&y+30>END-reserve){ // 서명 자리가 없으면 마지막 문단을 다음 장으로 넘긴다
-      const last=pages.at(-1),k=last.at(-1).k;
-      let n=last.filter(i=>i.k===k).length;
-      if(n>12||n===last.length)n=Math.min(3,last.length-1);
-      const mv=n>0?last.splice(-n):[];let yy=TOP;
-      pages.push(mv.map(i=>{const r={...i,y:yy};yy+=lh;return r}));
-    }
-    return {title,pages,size,lh};
+  });
+  const pages=[[]];let y=TOP+th;
+  for(const it of items){
+    // 6줄 이하 문단은 쪼개지 않고 통째로 다음 장에 둔다
+    const len=items.filter(i=>i.k===it.k).length,head=it.gap&&len<=6?len:1;
+    if(y+it.gap+lh*head>END){pages.push([]);y=TOP}
+    if(pages.at(-1).length)y+=it.gap;
+    pages.at(-1).push({...it,y});y+=lh;
   }
+  if(reserve&&y+30>END-reserve){ // 서명 자리가 없으면 마지막 문단을 다음 장으로 넘긴다
+    const last=pages.at(-1),k=last.at(-1).k;
+    let n=last.filter(i=>i.k===k).length;
+    if(n>12||n===last.length)n=Math.min(3,last.length-1);
+    const mv=n>0?last.splice(-n):[];let yy=TOP;
+    pages.push(mv.map(i=>{const r={...i,y:yy};yy+=lh;return r}));
+  }
+  return {title,pages,size,lh};
 }
 function text(s,x,y,sw){c.fillText(s,x,y);if(sw){c.lineWidth=sw;c.strokeText(s,x,y)}}
 const hangul=/^[가-힣]{2,4}$/;
